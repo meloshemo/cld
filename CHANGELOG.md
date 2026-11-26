@@ -5,6 +5,25 @@ değiştiği yeterli. En yeni en üstte.
 
 ---
 
+## Play'in puan penceresi, uygulamanın içinde
+
+Puan vermek isteyen oyuncu artık Play Store'a gitmek zorunda değil: Google'ın
+kendi uygulama içi değerlendirme penceresi oyunun üstünde açılıyor.
+
+- **Ne zaman:** 5, 12 ve 25. bölüm **ilk kez** bitirildiğinde, sonuç ekranı
+  geldikten 1,5 saniye sonra. Hiç ölümün, takılmanın ya da yarım kalan bir
+  koşunun ardından değil; tekrar oynanan bir bölümden de değil.
+- **Kim karar veriyor:** Play. Pencerenin gösterilip gösterilmeyeceğini ve ne
+  sıklıkla açılacağını Google'ın kotası belirliyor; oyun yalnızca "uygun bir
+  an" diyor. Kendi "Bizi puanlar mısın?" sorumuz yok, tıklanınca ödül de yok.
+- **Ne eklenmedi:** izin. Play'in `review` kitaplığı bildirime yeni bir izin
+  katmıyor (birleşik manifest denetlendi), yalnızca Play'in kendi saydam
+  pencere etkinliği geliyor. Gizlilik bildirimi olduğu gibi doğru.
+- Web sürümünde köprü yok, çağrı sessizce hiçbir şey yapmıyor.
+- Paket 1,18 MB'tan 1,43 MB'a çıktı.
+
+---
+
 ## Buz altı sertleşti: buz ve dip yakıyor, köpek balıkları geliyor
 
 Yüzme bölümü (47–61) fazla affediciydi: tuşu bırakıp tavana yaslanarak her

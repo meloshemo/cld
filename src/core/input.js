@@ -65,6 +65,19 @@ export function haptic(kind = 'tap') {
   }
 }
 
+/**
+ * Ask Google Play for its in-app rating sheet. Only the packaged app has the
+ * bridge; Play itself decides whether the sheet shows (it is quota-limited),
+ * so calling this costs nothing and never interrupts with our own dialog.
+ */
+export function askReview() {
+  try {
+    window.PenguNative?.askReview?.();
+  } catch {
+    /* no bridge, no sheet */
+  }
+}
+
 export class Input {
   constructor() {
     this.state = { left: false, right: false, jump: false };

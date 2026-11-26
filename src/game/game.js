@@ -4,7 +4,7 @@
  */
 
 import { t, loc } from '../core/i18n.js';
-import { setHaptics, haptic } from '../core/input.js';
+import { setHaptics, haptic, askReview } from '../core/input.js';
 import { World } from './world.js';
 import { Renderer } from './render.js';
 import { Particles } from '../core/particles.js';
@@ -18,6 +18,9 @@ import { newlyEarned, getSkin } from './skins.js';
 import { weekKey, scoreRun, tierFor } from './league.js';
 import { dailyObjectives, applyRun } from './daily.js';
 import { fingerprint } from '../core/util.js';
+
+/** Levels whose first clear offers Play's rating sheet. */
+const REVIEW_LEVELS = [5, 12, 25];
 
 /** Fixed physics step — decoupled from the display refresh rate. */
 const STEP = 1 / 120;
@@ -480,6 +483,10 @@ export class Game {
       fish: w.fishTaken,
     });
     Storage.addCoins(this.save, coins);
+
+    // A first clear of a milestone level is a good moment, not a frustrated
+    // one: that is when Play's own rating sheet is offered.
+    if (!prev && REVIEW_LEVELS.includes(this.levelId)) setTimeout(askReview, 1500);
 
     return {
       level: this.levelId,

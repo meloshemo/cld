@@ -19,6 +19,9 @@ import android.window.OnBackInvokedDispatcher;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
+
 import android.app.Activity;
 
 /**
@@ -83,8 +86,19 @@ public class MainActivity extends Activity {
     if (web != null) web.evaluateJavascript(js, null);
   }
 
-  /** What the page may ask of the phone. One thing, and nothing that leaves it. */
+  /** What the page may ask of the phone: a buzz, and Play's rating sheet. */
   private final class NativeBridge {
+    @JavascriptInterface
+    public void askReview() {
+      final Activity activity = MainActivity.this;
+      activity.runOnUiThread(() -> {
+        ReviewManager manager = ReviewManagerFactory.create(activity);
+        manager.requestReviewFlow().addOnCompleteListener(task -> {
+          if (task.isSuccessful()) manager.launchReviewFlow(activity, task.getResult());
+        });
+      });
+    }
+
     @JavascriptInterface
     public void haptic(String kind) {
       final int type;

@@ -48,4 +48,6 @@ dependencies {
   // has an opaque origin, which means no localStorage — and no localStorage
   // means the save, the records and the collection are gone every launch.
   implementation 'androidx.webkit:webkit:1.12.1'
+  // Play's in-app rating sheet, offered after a milestone level.
+  implementation 'com.google.android.play:review:2.0.2'
 }
