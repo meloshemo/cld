@@ -1,0 +1,97 @@
+# Play'e yükle — Unity sürümü.
+#
+# The native Pengu (meloshemo/pengu-unity) is built by Unity on a desktop,
+# because Unity's licence lives there. The bundle is attached to a release of
+# *this* repository, and this workflow does the rest with the secrets that
+# already sign and publish the WebView game: it strips Unity's debug
+# signature, signs with the real upload key, checks the version code against
+# what Play has already seen, and uploads a **draft** with the listing.
+# Nothing goes live until someone presses the button in the console.
+name: Play'e yükle (Unity)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'AAB eklenmiş sürüm etiketi (ör. unity-2.0.0)'
+        required: true
+      track:
+        description: 'Kanal'
+        required: true
+        default: internal
+        type: choice
+        options: [internal, alpha, beta, production]
+
+jobs:
+  publish:
+    name: İmzala ve yükle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Sırlar var mı
+        run: |
+          if [ -z "${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}" ] || [ -z "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "PLAY_SERVICE_ACCOUNT_JSON ve ANDROID_KEYSTORE_BASE64 gerekli."; exit 1
+          fi
+
+      - name: Paketi indir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "${{ inputs.tag }}" --pattern '*.aab' --dir dist
+          ls -la dist
+          mv dist/*.aab dist/pengu.aab
+
+      - name: Google kitaplığı
+        run: npm install --no-save googleapis
+
+      # The number is baked into the bundle by Unity, so it is checked here
+      # instead of chosen: an upload that repeats a code fails after the fact.
+      - name: Sürüm numarasını denetle
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          next=$(node tools/play.mjs --next-code)
+          have=$(unzip -p dist/pengu.aab base/manifest/AndroidManifest.xml | strings | grep -m1 -oE 'versionCode[^0-9]*[0-9]+' | grep -oE '[0-9]+$' || echo 0)
+          echo "Play'in beklediği en düşük: $next — paket: $have"
+          if [ "$have" != "0" ] && [ "$have" -lt "$next" ]; then echo "versionCode çok düşük"; exit 1; fi
+
+      - name: İmzala
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          # Unity signed with its debug key; that signature has to go first.
+          zip -q -d dist/pengu.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' 'META-INF/MANIFEST.MF' || true
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          "$JAVA_HOME/bin/jarsigner" -keystore "$RUNNER_TEMP/upload.keystore" \
+            -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+            -sigalg SHA256withRSA -digestalg SHA-256 dist/pengu.aab "${KEY_ALIAS:-pengu}"
+          rm -f "$RUNNER_TEMP/upload.keystore"
+          "$JAVA_HOME/bin/jarsigner" -verify dist/pengu.aab
+
+      - name: Yükle
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node tools/play.mjs --track=${{ inputs.track }} --aab=dist/pengu.aab
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pengu-unity-signed
+          path: dist/pengu.aab
