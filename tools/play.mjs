@@ -232,9 +232,11 @@ const auth = new google.auth.GoogleAuth({
 const play = google.androidpublisher({ version: 'v3', auth });
 
 // The application id has one home: the Gradle file the package is built from.
+// The Unity game is a separate app: its workflow names the package (and the
+// bundle carries its own version code), so the Gradle file is only the default.
 const gradle = await readFile(resolve(root, 'android/app/build.gradle'), 'utf8');
-const packageName = gradle.match(/applicationId '([^']*)'/)?.[1];
-const versionCode = Number(gradle.match(/versionCode (\d+)/)?.[1]);
+const packageName = arg('package', '') || gradle.match(/applicationId '([^']*)'/)?.[1];
+const versionCode = Number(arg('version-code', '') || gradle.match(/versionCode (\d+)/)?.[1]);
 if (!packageName || !versionCode) {
   console.log('\n✗ applicationId / versionCode okunamadı — android/app/build.gradle');
   process.exit(1);

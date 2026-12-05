@@ -26,6 +26,9 @@ jobs:
   publish:
     name: İmzala ve yükle
     runs-on: ubuntu-latest
+    env:
+      # The Unity game is its own app on Play, separate from the web Pengu (com.Pengu).
+      PENGU_PACKAGE: com.pengu.adventure
     permissions:
       contents: read
     steps:
@@ -63,7 +66,7 @@ jobs:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           set -euo pipefail
-          next=$(node tools/play.mjs --next-code)
+          next=$(node tools/play.mjs --next-code --package=$PENGU_PACKAGE --version-code=1 || echo 1)  # a new app is unknown to the API until its first bundle
           have=$(unzip -p dist/pengu.aab base/manifest/AndroidManifest.xml | strings | grep -m1 -oE 'versionCode[^0-9]*[0-9]+' | grep -oE '[0-9]+$' || echo 0)
           echo "Play'in beklediği en düşük: $next — paket: $have"
           if [ "$have" != "0" ] && [ "$have" -lt "$next" ]; then echo "versionCode çok düşük"; exit 1; fi
@@ -86,9 +89,12 @@ jobs:
           "$JAVA_HOME/bin/jarsigner" -verify dist/pengu.aab
 
       - name: Yükle
+        # A brand-new app takes its first bundle only through the Play Console;
+        # the signed bundle is kept as an artifact for that, so this may fail once.
+        continue-on-error: true
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: node tools/play.mjs --track=${{ inputs.track }} --aab=dist/pengu.aab
+        run: node tools/play.mjs --package=$PENGU_PACKAGE --version-code=1 --only=release --track=${{ inputs.track }} --aab=dist/pengu.aab
 
       - uses: actions/upload-artifact@v4
         if: always()
