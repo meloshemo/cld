@@ -30,7 +30,7 @@ jobs:
       # The Unity game is its own app on Play, separate from the web Pengu (com.Pengu).
       PENGU_PACKAGE: com.pengu.adventure
     permissions:
-      contents: read
+      contents: write  # the bundle sits on a draft release, which only a write token can read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -101,3 +101,4 @@ jobs:
         with:
           name: pengu-unity-signed
           path: dist/pengu.aab
+          retention-days: 1
